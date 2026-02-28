@@ -2,11 +2,161 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Time Blends — Dynamic Clock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    
+    <div class="bg-gradient" id="bgGradient"></div>
+    <div class="particles" id="particles"></div>
+
+    <nav class="navbar">
+        <div class="nav-brand">
+            <svg class="brand-icon" viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2"/>
+                <line x1="20" y1="20" x2="20" y2="8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="20" y1="20" x2="28" y2="20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="20" cy="20" r="2" fill="currentColor"/>
+            </svg>
+            <span class="brand-name">Time Blends</span>
+        </div>
+        <div class="nav-links">
+            <a href="#clock" class="nav-link active" data-section="clock">Clock</a>
+            <a href="#world" class="nav-link" data-section="world">World</a>
+            <a href="#stopwatch" class="nav-link" data-section="stopwatch">Stopwatch</a>
+            <a href="#timer" class="nav-link" data-section="timer">Timer</a>
+        </div>
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+            </svg>
+        </button>
+    </nav>
+
+    <main>
+        <!-- Clock Section -->
+        <section class="section section-clock active" id="clock">
+            <div class="time-period" id="timePeriod">Good Morning</div>
+            <div class="clock-container">
+                <div class="analog-clock" id="analogClock">
+                    <svg viewBox="0 0 300 300" class="clock-face">
+                        <!-- Minute markers -->
+                        <g class="markers" id="clockMarkers"></g>
+                        <!-- Hour numbers -->
+                        <g class="numbers" id="clockNumbers"></g>
+                        <!-- Clock hands -->
+                        <line class="hand hand-hour" id="handHour" x1="150" y1="150" x2="150" y2="70" stroke-linecap="round"/>
+                        <line class="hand hand-minute" id="handMinute" x1="150" y1="150" x2="150" y2="45" stroke-linecap="round"/>
+                        <line class="hand hand-second" id="handSecond" x1="150" y1="160" x2="150" y2="35" stroke-linecap="round"/>
+                        <circle class="center-dot" cx="150" cy="150" r="5"/>
+                    </svg>
+                </div>
+                <div class="digital-display">
+                    <div class="digital-time" id="digitalTime">00:00:00</div>
+                    <div class="digital-date" id="digitalDate">Saturday, February 28, 2026</div>
+                    <div class="digital-extras">
+                        <span class="badge" id="amPm">AM</span>
+                        <span class="badge" id="timezone"></span>
+                        <span class="badge" id="weekNum"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="progress-bar-container">
+                <div class="day-progress">
+                    <span class="progress-label">Day Progress</span>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="dayProgress"></div>
+                    </div>
+                    <span class="progress-value" id="dayProgressValue">0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- World Clocks Section -->
+        <section class="section section-world" id="world">
+            <h2 class="section-title">World Clocks</h2>
+            <div class="world-grid" id="worldGrid"></div>
+            <button class="btn btn-add" id="addTimezone">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Add Timezone
+            </button>
+            <div class="timezone-modal" id="timezoneModal">
+                <div class="modal-content">
+                    <h3>Select Timezone</h3>
+                    <input type="text" class="modal-search" id="timezoneSearch" placeholder="Search city or timezone...">
+                    <div class="timezone-list" id="timezoneList"></div>
+                    <button class="btn btn-close-modal" id="closeModal">Cancel</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stopwatch Section -->
+        <section class="section section-stopwatch" id="stopwatch">
+            <h2 class="section-title">Stopwatch</h2>
+            <div class="stopwatch-display" id="stopwatchDisplay">00:00:00<span class="ms">.000</span></div>
+            <div class="stopwatch-controls">
+                <button class="btn btn-primary" id="swStart">Start</button>
+                <button class="btn btn-secondary" id="swLap" disabled>Lap</button>
+                <button class="btn btn-danger" id="swReset" disabled>Reset</button>
+            </div>
+            <div class="laps-container" id="lapsContainer">
+                <div class="laps-header" id="lapsHeader" style="display:none">
+                    <span>#</span><span>Lap Time</span><span>Total</span>
+                </div>
+                <div class="laps-list" id="lapsList"></div>
+            </div>
+        </section>
+
+        <!-- Timer Section -->
+        <section class="section section-timer" id="timer">
+            <h2 class="section-title">Timer</h2>
+            <div class="timer-ring-container">
+                <svg class="timer-ring" viewBox="0 0 260 260">
+                    <circle class="timer-ring-bg" cx="130" cy="130" r="120" fill="none" stroke-width="6"/>
+                    <circle class="timer-ring-fill" id="timerRingFill" cx="130" cy="130" r="120" fill="none" stroke-width="6" stroke-linecap="round"/>
+                </svg>
+                <div class="timer-display" id="timerDisplay">00:00:00</div>
+            </div>
+            <div class="timer-inputs" id="timerInputs">
+                <div class="timer-input-group">
+                    <input type="number" id="timerHours" min="0" max="99" value="0" class="timer-input">
+                    <label>Hours</label>
+                </div>
+                <span class="timer-sep">:</span>
+                <div class="timer-input-group">
+                    <input type="number" id="timerMinutes" min="0" max="59" value="5" class="timer-input">
+                    <label>Minutes</label>
+                </div>
+                <span class="timer-sep">:</span>
+                <div class="timer-input-group">
+                    <input type="number" id="timerSeconds" min="0" max="59" value="0" class="timer-input">
+                    <label>Seconds</label>
+                </div>
+            </div>
+            <div class="timer-presets">
+                <button class="btn btn-preset" data-time="60">1 min</button>
+                <button class="btn btn-preset" data-time="300">5 min</button>
+                <button class="btn btn-preset" data-time="600">10 min</button>
+                <button class="btn btn-preset" data-time="900">15 min</button>
+                <button class="btn btn-preset" data-time="1800">30 min</button>
+            </div>
+            <div class="timer-controls">
+                <button class="btn btn-primary" id="tmStart">Start</button>
+                <button class="btn btn-danger" id="tmReset" disabled>Reset</button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Time Blends &mdash; Every second is a new blend of moments</p>
+    </footer>
+
+    <script src="script.js"></script>
 </body>
 </html>
