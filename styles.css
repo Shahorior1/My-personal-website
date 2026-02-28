@@ -1,0 +1,877 @@
+/* ==============================
+   Time Blends — Dynamic Clock
+   ============================== */
+
+:root {
+    --bg-primary: #0a0e1a;
+    --bg-secondary: #111827;
+    --bg-card: rgba(17, 24, 39, 0.8);
+    --text-primary: #f0f4ff;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent: #6366f1;
+    --accent-glow: rgba(99, 102, 241, 0.4);
+    --accent-secondary: #a78bfa;
+    --border: rgba(148, 163, 184, 0.1);
+    --clock-bg: rgba(15, 23, 42, 0.9);
+    --clock-border: rgba(99, 102, 241, 0.3);
+    --hand-hour: #e2e8f0;
+    --hand-minute: #cbd5e1;
+    --hand-second: #f43f5e;
+    --progress-bg: rgba(148, 163, 184, 0.15);
+    --progress-fill: linear-gradient(90deg, #6366f1, #a78bfa);
+    --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    --radius: 16px;
+    --radius-sm: 8px;
+    --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="light"] {
+    --bg-primary: #f8fafc;
+    --bg-secondary: #e2e8f0;
+    --bg-card: rgba(255, 255, 255, 0.85);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --clock-bg: rgba(255, 255, 255, 0.95);
+    --clock-border: rgba(99, 102, 241, 0.4);
+    --hand-hour: #1e293b;
+    --hand-minute: #334155;
+    --border: rgba(148, 163, 184, 0.25);
+    --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background var(--transition), color var(--transition);
+}
+
+/* ---- Background Layer ---- */
+.bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    transition: background 2s ease;
+}
+
+.particles {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.particle {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+    animation: floatUp linear infinite;
+}
+
+@keyframes floatUp {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.6; }
+    100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+
+/* ---- Header ---- */
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 2rem;
+    backdrop-filter: blur(20px);
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.logo-icon {
+    width: 36px;
+    height: 36px;
+    color: var(--accent);
+}
+
+.logo-text {
+    font-size: 1.35rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.02em;
+}
+
+nav {
+    display: flex;
+    gap: 0.25rem;
+    background: var(--progress-bg);
+    border-radius: 12px;
+    padding: 4px;
+}
+
+.nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 0.5rem 1.25rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    font-family: inherit;
+}
+
+.nav-btn:hover {
+    color: var(--text-primary);
+}
+
+.nav-btn.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 10px var(--accent-glow);
+}
+
+.theme-toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: var(--progress-bg);
+    transition: all var(--transition);
+}
+
+.theme-toggle:hover {
+    background: var(--border);
+    transform: rotate(15deg);
+}
+
+.theme-toggle svg {
+    width: 20px;
+    height: 20px;
+}
+
+.moon-icon { display: none; }
+[data-theme="light"] .sun-icon { display: none; }
+[data-theme="light"] .moon-icon { display: block; }
+
+/* ---- Main ---- */
+main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+}
+
+.section {
+    display: none;
+    animation: fadeIn 0.4s ease;
+}
+
+.section.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.section-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+/* ---- Analog Clock ---- */
+.clock-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+}
+
+.analog-clock {
+    width: 300px;
+    height: 300px;
+    filter: drop-shadow(0 0 30px var(--accent-glow));
+    animation: clockPulse 4s ease-in-out infinite;
+}
+
+@keyframes clockPulse {
+    0%, 100% { filter: drop-shadow(0 0 25px var(--accent-glow)); }
+    50% { filter: drop-shadow(0 0 40px var(--accent-glow)); }
+}
+
+.clock-face {
+    width: 100%;
+    height: 100%;
+}
+
+.clock-border {
+    fill: none;
+    stroke: var(--clock-border);
+    stroke-width: 2;
+}
+
+.clock-bg {
+    fill: var(--clock-bg);
+}
+
+.hand-gradient-start { stop-color: var(--accent); }
+.hand-gradient-end { stop-color: var(--accent-secondary); }
+
+.tick-mark {
+    stroke: var(--text-muted);
+    stroke-linecap: round;
+}
+
+.tick-mark.major {
+    stroke: var(--text-secondary);
+    stroke-width: 2;
+}
+
+.tick-mark.minor {
+    stroke-width: 1;
+    opacity: 0.4;
+}
+
+.clock-number {
+    fill: var(--text-secondary);
+    font-size: 16px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.hand {
+    transition: none;
+}
+
+.hour-hand {
+    stroke: var(--hand-hour);
+    stroke-width: 5;
+}
+
+.minute-hand {
+    stroke: var(--hand-minute);
+    stroke-width: 3;
+}
+
+.second-hand {
+    stroke: var(--hand-second);
+    stroke-width: 1.5;
+}
+
+.center-dot {
+    fill: var(--hand-second);
+}
+
+.center-dot-inner {
+    fill: var(--bg-primary);
+}
+
+/* ---- Digital Display ---- */
+.digital-display {
+    text-align: center;
+}
+
+.time-row {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 3.5rem;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.15rem;
+}
+
+.colon {
+    animation: blink 1s step-end infinite;
+    color: var(--accent);
+}
+
+@keyframes blink {
+    50% { opacity: 0.3; }
+}
+
+.ampm {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--accent);
+    margin-left: 0.5rem;
+}
+
+.date-row {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    margin-top: 0.5rem;
+    font-weight: 400;
+}
+
+.greeting-row {
+    font-size: 1.15rem;
+    color: var(--accent-secondary);
+    margin-top: 0.35rem;
+    font-weight: 500;
+}
+
+/* ---- Time Progress ---- */
+.time-progress {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 3rem;
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+}
+
+.progress-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.progress-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--progress-bg);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--progress-fill);
+    border-radius: 3px;
+    transition: width 1s ease;
+    width: 0%;
+}
+
+.progress-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+/* ---- World Clocks ---- */
+.world-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.world-card {
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    text-align: center;
+    transition: all var(--transition);
+    position: relative;
+    overflow: hidden;
+}
+
+.world-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent-glow), transparent);
+    opacity: 0;
+    transition: opacity var(--transition);
+}
+
+.world-card:hover::before {
+    opacity: 1;
+}
+
+.world-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+}
+
+.world-card .city-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+    position: relative;
+}
+
+.world-card .city-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.75rem;
+    font-weight: 400;
+    position: relative;
+}
+
+.world-card .city-date {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+    position: relative;
+}
+
+.world-card .city-offset {
+    font-size: 0.75rem;
+    color: var(--accent);
+    margin-top: 0.5rem;
+    font-weight: 500;
+    position: relative;
+}
+
+.world-card .remove-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: rgba(244, 63, 94, 0.15);
+    color: #f43f5e;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity var(--transition);
+    z-index: 2;
+}
+
+.world-card:hover .remove-btn {
+    opacity: 1;
+}
+
+.add-clock-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin: 1.5rem auto 0;
+    padding: 0.75rem 1.5rem;
+    border: 2px dashed var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all var(--transition);
+}
+
+.add-clock-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.add-clock-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+.city-picker {
+    margin-top: 1rem;
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.city-picker.hidden {
+    display: none;
+}
+
+.city-search {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    margin-bottom: 0.75rem;
+    transition: border-color var(--transition);
+}
+
+.city-search:focus {
+    border-color: var(--accent);
+}
+
+.city-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.city-option {
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    transition: all var(--transition);
+}
+
+.city-option:hover {
+    background: var(--accent);
+    color: #fff;
+}
+
+.city-option .tz-label {
+    float: right;
+    font-size: 0.75rem;
+    opacity: 0.7;
+}
+
+/* ---- Stopwatch ---- */
+.stopwatch-display {
+    text-align: center;
+    padding: 3rem 0 2rem;
+}
+
+.sw-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 4rem;
+    font-weight: 300;
+    letter-spacing: 0.02em;
+}
+
+.sw-time small {
+    font-size: 1.5rem;
+    color: var(--text-muted);
+}
+
+.sw-controls {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.sw-btn {
+    padding: 0.75rem 2rem;
+    border: none;
+    border-radius: 50px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    min-width: 110px;
+}
+
+.sw-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.sw-btn.start {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 15px var(--accent-glow);
+}
+
+.sw-btn.start:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px var(--accent-glow);
+}
+
+.sw-btn.start.running {
+    background: #f43f5e;
+    box-shadow: 0 4px 15px rgba(244, 63, 94, 0.3);
+}
+
+.sw-btn.lap {
+    background: var(--progress-bg);
+    color: var(--text-primary);
+}
+
+.sw-btn.reset {
+    background: var(--progress-bg);
+    color: var(--text-primary);
+}
+
+.sw-btn.lap:hover:not(:disabled),
+.sw-btn.reset:hover:not(:disabled) {
+    background: var(--border);
+    transform: translateY(-2px);
+}
+
+.lap-list {
+    max-height: 300px;
+    overflow-y: auto;
+    margin-top: 2rem;
+}
+
+.lap-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    animation: fadeIn 0.3s ease;
+}
+
+.lap-item .lap-num {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.lap-item .lap-time {
+    color: var(--text-primary);
+}
+
+.lap-item .lap-diff {
+    color: var(--accent);
+    font-size: 0.8rem;
+}
+
+.lap-item.best .lap-time { color: #22c55e; }
+.lap-item.worst .lap-time { color: #f43f5e; }
+
+/* ---- Timer ---- */
+.timer-ring-container {
+    position: relative;
+    width: 260px;
+    height: 260px;
+    margin: 2rem auto;
+}
+
+.timer-ring {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.timer-ring-bg {
+    fill: none;
+    stroke: var(--progress-bg);
+    stroke-width: 8;
+}
+
+.timer-ring-fill {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s linear;
+}
+
+.timer-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2.5rem;
+    font-weight: 300;
+}
+
+.timer-inputs {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.timer-input-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.timer-input-group label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.timer-input {
+    width: 70px;
+    text-align: center;
+    padding: 0.6rem;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.25rem;
+    outline: none;
+    transition: border-color var(--transition);
+}
+
+.timer-input:focus {
+    border-color: var(--accent);
+}
+
+.timer-presets {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.preset-btn {
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 50px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+}
+
+.preset-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.timer-inputs.hidden {
+    display: none;
+}
+
+/* ---- Footer ---- */
+footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* ---- Scrollbar ---- */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 640px) {
+    header {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+    }
+
+    nav {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .nav-btn {
+        padding: 0.45rem 0.9rem;
+        font-size: 0.8rem;
+    }
+
+    .time-row {
+        font-size: 2.5rem;
+    }
+
+    .analog-clock {
+        width: 240px;
+        height: 240px;
+    }
+
+    .time-progress {
+        grid-template-columns: 1fr;
+    }
+
+    .sw-time {
+        font-size: 2.5rem;
+    }
+
+    .sw-time small {
+        font-size: 1rem;
+    }
+
+    .timer-display {
+        font-size: 2rem;
+    }
+}
+
+/* ---- Timer finished pulse ---- */
+@keyframes timerPulse {
+    0%, 100% { color: var(--hand-second); }
+    50% { color: var(--text-primary); }
+}
+
+.timer-finished .timer-display {
+    animation: timerPulse 0.5s ease infinite;
+}
+
+.timer-finished .timer-ring-fill {
+    stroke: var(--hand-second);
+}
